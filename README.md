@@ -1,5 +1,9 @@
 # LocalSend
 
+**LocalSend Private Transfer** adds password-encrypted attachments and a protected send-later queue to LocalSend v1.19.0 on Windows and Android. The download badges and project links below belong to upstream LocalSend.
+
+[English](FORK.md#english) · [Français](FORK.md#français) · [繁體中文](FORK.md#繁體中文) · [한국어](FORK.md#한국어)
+
 [![CI status][ci-badge]][ci-workflow]
 [![Translations][translate-badge]][translate-link]
 [![Packaging status][packaging-badge]][packaging-link]

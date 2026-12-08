@@ -49,8 +49,13 @@ android {
     }
 }
 
-apply from: "../cargokit/gradle/plugin.gradle"
-cargokit {
-    manifestDir = "../../rust"
-    libname = "rust_lib_localsend_app"
+def localJniLibs = System.getenv("LOCALSEND_JNI_LIBS")
+if (localJniLibs) {
+    android.sourceSets.main.jniLibs.srcDirs += file(localJniLibs)
+} else {
+    apply from: "../cargokit/gradle/plugin.gradle"
+    cargokit {
+        manifestDir = "../../rust"
+        libname = "rust_lib_localsend_app"
+    }
 }

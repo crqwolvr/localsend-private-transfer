@@ -34,12 +34,12 @@ final _logger = Logger('PersistenceService');
 
 String get _windowsFile {
   final appData = Platform.environment['APPDATA'];
-  return '$appData\\LocalSend\\settings.json';
+  return '$appData\\LocalSend Private\\settings.json';
 }
 
 String get _windowsLegacyFile {
   final appData = Platform.environment['APPDATA'];
-  return '$appData\\org.localsend\\localsend_app\\shared_preferences.json';
+  return '$appData\\org.localsend\\localsend_app.privatefiles\\shared_preferences.json';
 }
 
 // Version of the storage
@@ -256,13 +256,11 @@ class PersistenceService {
   }
 
   List<ReceiveHistoryEntry> getReceiveHistory() {
-    final historyRaw = _prefs.getStringList(_receiveHistory) ?? [];
-    return historyRaw.map((entry) => ReceiveHistoryEntry.fromJson(jsonDecode(entry))).toList();
+    return [];
   }
 
   Future<void> setReceiveHistory(List<ReceiveHistoryEntry> entries) async {
-    final historyRaw = entries.map((entry) => jsonEncode(entry.toJson())).toList();
-    await _prefs.setStringList(_receiveHistory, historyRaw);
+    await _prefs.remove(_receiveHistory);
   }
 
   List<FavoriteDevice> getFavorites() {
@@ -441,7 +439,7 @@ class PersistenceService {
   }
 
   bool isSaveToHistory() {
-    return _prefs.getBool(_saveToHistory) ?? true;
+    return false; // This build does not record completed transfers.
   }
 
   Future<void> setSaveToHistory(bool saveToHistory) async {

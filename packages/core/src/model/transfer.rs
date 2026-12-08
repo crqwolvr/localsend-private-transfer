@@ -58,7 +58,25 @@ impl FileContent {
                 Box::pin(ReceiverStream::new(rx).map(Ok))
             }
             FileContent::Path(path) => {
-                tracing::info!("Reading file content from path: {}", path.display());
+                if let Some(snapshot) = localsend_private_transfer::lookup(&path) {
+                    let (tx, rx) = mpsc::channel(FILE_CHANNEL_CAPACITY);
+                    tokio::task::spawn_blocking(move || {
+                        struct Chunks(mpsc::Sender<Result<Bytes, std::io::Error>>);
+                        impl std::io::Write for Chunks {
+                            fn write(&mut self, data: &[u8]) -> std::io::Result<usize> {
+                                self.0.blocking_send(Ok(Bytes::copy_from_slice(data)))
+                                    .map_err(|_| std::io::ErrorKind::BrokenPipe)?;
+                                Ok(data.len())
+                            }
+                            fn flush(&mut self) -> std::io::Result<()> { Ok(()) }
+                        }
+                        let result = std::fs::File::open(&snapshot.path).and_then(|input|
+                            localsend_private_transfer::decrypt(input, &snapshot.password, Chunks(tx.clone())));
+                        if let Err(error) = result { let _ = tx.blocking_send(Err(error)); }
+                    });
+                    return Box::pin(ReceiverStream::new(rx));
+                }
+                tracing::debug!("Reading file content from disk");
                 let (tx, rx) = mpsc::channel(FILE_CHANNEL_CAPACITY);
                 tokio::spawn(async move {
                     match tokio::fs::File::open(&path).await {

@@ -270,13 +270,6 @@ class SettingsTab extends StatelessWidget {
                     await ref.notifier(settingsProvider).setAutoFinish(b);
                   },
                 ),
-                _BooleanEntry(
-                  label: t.settingsTab.receive.saveToHistory,
-                  value: vm.settings.saveToHistory,
-                  onChanged: (b) async {
-                    await ref.notifier(settingsProvider).setSaveToHistory(b);
-                  },
-                ),
                 if (vm.advanced)
                   _BooleanEntry(
                     label: t.settingsTab.receive.verifyChecksums,

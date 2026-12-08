@@ -5,6 +5,7 @@ import 'package:localsend_app/pages/home_page.dart';
 import 'package:localsend_app/pages/home_page_controller.dart';
 import 'package:localsend_app/pages/receive_history_page.dart';
 import 'package:localsend_app/pages/web_share_page.dart';
+import 'package:localsend_app/private_transfer/controls.dart';
 import 'package:localsend_app/provider/animation_provider.dart';
 import 'package:localsend_app/provider/local_ip_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
@@ -114,6 +115,7 @@ class _ReceiveTabState extends State<ReceiveTab> {
                       ),
                     ),
                   ),
+                  const PrivateButtons(receive: true),
                   const SizedBox(height: 15),
                 ],
               ),

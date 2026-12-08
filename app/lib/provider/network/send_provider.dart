@@ -89,12 +89,15 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     required Device target,
     required List<CrossFile> files,
     required bool background,
+    void Function()? onFileDelivered,
+    void Function(String)? onPrivateSession,
   }) async {
     // Pinned to the device the user picked, so the request is not sent at all
     // if someone else answers on that address.
     final client = ref.read(httpProvider).pinnedTo(target.fingerprint);
     final sessionId = _uuid.v4();
-    final createChecksums = ref.read(settingsProvider).createChecksums;
+    onPrivateSession?.call(sessionId);
+    final createChecksums = onFileDelivered == null && ref.read(settingsProvider).createChecksums;
 
     // The ids are assigned upfront, so the checksums calculated below
     // can be mapped back to the corresponding file.
@@ -481,7 +484,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     // foreground, because Android 12+ rejects starting a foreground service from the background.
     TransferNotification.start(sessionId: sessionId, receiving: false);
 
-    await _sendLoop(sessionId, sendingFiles);
+    await _sendLoop(sessionId, sendingFiles, onFileDelivered);
   }
 
   /// Tells the discovery whether [target] could be reached at the address it
@@ -545,7 +548,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     );
   }
 
-  Future<void> _sendLoop(String sessionId, Map<String, SendingFile> files) async {
+  Future<void> _sendLoop(String sessionId, Map<String, SendingFile> files, [void Function()? onFileDelivered]) async {
     state = state.updateSession(
       sessionId: sessionId,
       state: (s) => s?.copyWith(startTime: DateTime.now().millisecondsSinceEpoch),
@@ -556,6 +559,10 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
       files: files.values.toList(),
     );
 
+    if (state[sessionId]?.status == SessionStatus.sending && files.isNotEmpty &&
+        files.values.every((f) => f.token != null && ref.read(fileTransferProvider).getStatus(sessionId: sessionId, fileId: f.file.id) == FileStatus.finished)) {
+      onFileDelivered?.call();
+    }
     _finish(sessionId: sessionId);
   }
 

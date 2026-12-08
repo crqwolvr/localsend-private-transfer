@@ -8,6 +8,11 @@ cmake_minimum_required(VERSION 3.14)
 set(PROJECT_NAME "rust_lib_localsend_app")
 project(${PROJECT_NAME} LANGUAGES CXX)
 
+if(DEFINED ENV{LOCALSEND_WINDOWS_NATIVE})
+  set(rust_lib_localsend_app_bundled_libraries "$ENV{LOCALSEND_WINDOWS_NATIVE}" PARENT_SCOPE)
+  return()
+endif()
+
 include("../cargokit/cmake/cargokit.cmake")
 
 # Relative to app/windows/flutter/ephemeral/.plugin_symlinks/rust_lib_localsend_app/windows

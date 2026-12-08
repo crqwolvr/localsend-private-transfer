@@ -9,6 +9,7 @@ import 'package:localsend_app/pages/home_page_controller.dart';
 import 'package:localsend_app/pages/tabs/receive_tab.dart';
 import 'package:localsend_app/pages/tabs/send_tab.dart';
 import 'package:localsend_app/pages/tabs/settings_tab.dart';
+import 'package:localsend_app/private_transfer/controls.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/util/native/cross_file_converters.dart';
 import 'package:localsend_app/widget/responsive_builder.dart';
@@ -148,6 +149,7 @@ class _HomePageState extends State<HomePage> with Refena {
                             SettingsTab(),
                           ],
                         ),
+                        const QueueMonitor(),
                         if (_dragAndDropIndicator)
                           Container(
                             width: double.infinity,

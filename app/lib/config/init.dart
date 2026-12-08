@@ -47,7 +47,6 @@ import 'package:localsend_app/widget/dialogs/whats_new_dialog.dart';
 import 'package:localsend_isolates/isolate.dart';
 import 'package:localsend_isolates/model/dto/file_dto.dart';
 import 'package:localsend_isolates/model/dto/multicast_dto.dart';
-import 'package:localsend_isolates/rust/api/logging.dart' as rust_logging;
 import 'package:localsend_isolates/util/logger.dart';
 import 'package:localsend_isolates/util/rust_init.dart';
 import 'package:localsend_isolates/util/show_instance.dart';
@@ -71,7 +70,7 @@ Future<RefenaContainer> preInit(List<String> args) async {
     WidgetsFlutterBinding.ensureInitialized();
   }
 
-  initLogger(args.contains('-v') || args.contains('--verbose') ? Level.ALL : Level.INFO);
+  initLogger(Level.OFF);
 
   if (checkPlatform([TargetPlatform.linux])) {
     try {
@@ -84,14 +83,6 @@ Future<RefenaContainer> preInit(List<String> args) async {
   MapperContainer.globals.use(const FileDtoMapper());
 
   await initRustLib();
-
-  if (kDebugMode) {
-    try {
-      await rust_logging.enableDebugLogging();
-    } catch (e) {
-      _logger.warning('Enabling debug logging failed', e);
-    }
-  }
 
   final dynamicColors = await getDynamicColors();
 

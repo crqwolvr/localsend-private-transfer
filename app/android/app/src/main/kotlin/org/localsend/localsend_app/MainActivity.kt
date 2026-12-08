@@ -88,6 +88,64 @@ class MainActivity : FlutterActivity() {
                     openDirectoryPicker(onlyPath = false)
                 }
 
+                "privatePick" -> {
+                    pendingResult = result
+                    val picker = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = "*/*"
+                        putExtra(Intent.EXTRA_LOCAL_ONLY, true)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+                    }
+                    startActivityForResult(picker, 7341)
+                }
+                "privateFolder" -> {
+                    pendingResult = result
+                    startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).putExtra(Intent.EXTRA_LOCAL_ONLY,true)
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION), 7342)
+                }
+                "privateHold" -> {
+                    val uri = Uri.parse(call.argument<String>("uri"))
+                    try {
+                        val old = contentResolver.persistedUriPermissions.firstOrNull { it.uri == uri }
+                        val added = (if (old?.isReadPermission == true) 0 else Intent.FLAG_GRANT_READ_URI_PERMISSION) or
+                                    (if (old?.isWritePermission == true) 0 else Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                        if (added != 0) contentResolver.takePersistableUriPermission(uri,added)
+                        result.success(added)
+                    } catch(e: Exception){ result.error("GRANT","Provider cannot grant deletion rights",null) }
+                }
+                "privateKey" -> {
+                    try {
+                        val store = java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+                        val alias = "localsend-file-queue-v1"
+                        if (!store.containsAlias(alias)) {
+                            val generator = javax.crypto.KeyGenerator.getInstance("HmacSHA256", "AndroidKeyStore")
+                            generator.init(android.security.keystore.KeyGenParameterSpec.Builder(alias,
+                                android.security.keystore.KeyProperties.PURPOSE_SIGN).build())
+                            generator.generateKey()
+                        }
+                        val mac = javax.crypto.Mac.getInstance("HmacSHA256")
+                        mac.init(store.getKey(alias,null))
+                        result.success(mac.doFinal("LocalSend local queue metadata".toByteArray()).joinToString("") { "%02x".format(it) })
+                    } catch (e: Exception) { result.error("KEY", "Queue key unavailable", null) }
+                }
+                "privateCloseFd" -> {
+                    android.os.ParcelFileDescriptor.adoptFd(call.argument<Int>("fd")!!).close()
+                    result.success(null)
+                }
+                "privateRoot" -> result.success(noBackupFilesDir.absolutePath)
+                "privateRelease" -> {
+                    val uri = Uri.parse(call.argument<String>("uri"))
+                    val permission = contentResolver.persistedUriPermissions.firstOrNull { it.uri == uri }
+                    try {
+                        if (permission != null && (call.argument<Int>("flags") ?: 0) != 0)
+                            contentResolver.releasePersistableUriPermission(uri, call.argument<Int>("flags")!!)
+                        result.success(null)
+                    } catch (e: Exception) { result.error("RELEASE", "Document permission unavailable", null) }
+                }
+                "privateDelete" -> {
+                    try { result.success(DocumentsContract.deleteDocument(contentResolver, Uri.parse(call.argument<String>("uri")))) }
+                    catch(e:Exception){ result.error("DELETE","Cannot delete document",null) }
+                }
                 "pickFiles" -> {
                     pendingResult = result
                     openFilePicker()
@@ -362,6 +420,18 @@ class MainActivity : FlutterActivity() {
         }
 
         when (requestCode) {
+            7341, 7342 -> {
+                val uri = data.data
+                try {
+                    if (uri == null) pendingResult?.success(null)
+                    else if (requestCode == 7342) pendingResult?.success(uri.toString())
+                    else {
+                        val file = FastDocumentFile.fromDocumentUri(this, uri) ?: throw IllegalArgumentException()
+                        pendingResult?.success(mapOf("path" to uri.toString(), "name" to file.name))
+                    }
+                } catch (e: Exception) { pendingResult?.error("PICK", "Document unavailable", null) }
+                pendingResult = null
+            }
             REQUEST_CODE_PICK_DIRECTORY -> {
                 val uri: Uri? = data.data
                 val takeFlags: Int =
